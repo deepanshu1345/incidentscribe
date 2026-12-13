@@ -159,6 +159,9 @@ def generate(output: Path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--seed-all", action="store_true", help="generate all synthetic scenarios (default)"
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=ROOT / "sample_data",

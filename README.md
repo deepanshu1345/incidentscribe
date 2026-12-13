@@ -1,32 +1,50 @@
 # IncidentScribe
 
-An on-call helper agent. It groups duplicate alerts into one incident, pulls the
-related logs and recent code changes through MCP tool servers, and drafts an
-incident summary. Nothing is filed until a human approves it.
+IncidentScribe is a work-in-progress on-call assistant. Its alert API groups Alertmanager-style alerts into incidents; the planned agent will gather logs and recent changes, draft a report, and ask a human to review it before finalization.
 
-> Status: in progress. This README is a stub — real run instructions, the
-> architecture diagram and measured results land with task X8.
+## Current status
 
-## Why
+The PostgreSQL-backed alert API, simulator, logs and Git MCP servers, and grouping evaluation are implemented. The agent, review endpoints and dashboard integration are still being built. Do not treat this repository as a complete incident-management system.
 
-During an incident the first 20-30 minutes go on collecting logs and recent
-deploys by hand, then writing the note. IncidentScribe does the collecting and
-the drafting. The engineer still makes the call.
+## Run the current implementation
 
-## Stack
-
-Python 3.12, FastAPI, LangGraph, MCP (official Python SDK), PostgreSQL 16 +
-SQLAlchemy async, HTMX for the review page. Tests run without any API keys.
-
-## Running it
+Requirements: Python 3.12, `uv`, Git, and Docker with Compose.
 
 ```bash
-cp .env.example .env
+uv sync --all-extras
 docker compose up -d db
-make install && make migrate
-make dev
+uv run alembic upgrade head
+uv run python scripts/simulate.py
+uv run uvicorn incidentscribe.api.main:app --reload
 ```
 
+Open `http://127.0.0.1:8000/` for the dashboard or `http://127.0.0.1:8000/docs` for the API. PostgreSQL is exposed locally on port `55432`. In a second terminal, post the generated alert batches and measure grouping:
+
+```bash
+uv run python scripts/eval.py
+# Alternatively, generate the fixtures and evaluate them together:
+make demo
+```
+
+The evaluation writes `docs/results.md` and inserts synthetic alerts into the configured database. Use a fresh test database for comparable measurements. The simulator creates synthetic logs and a Git repository under `sample_data/`; it refuses to replace directories it did not generate.
+
+Run tests with `uv run pytest -q`. No LLM API key is required for the current tests.
+
+## Architecture and limitations
+
+```mermaid
+flowchart LR
+    A[Alertmanager / simulator] --> B[FastAPI]
+    B --> C[(PostgreSQL)]
+    B --> D[Agent workflow: planned]
+    D --> E[Logs MCP server]
+    D --> F[Git MCP server]
+    D --> G[Human review: planned]
+```
+
+See [architecture](docs/architecture.md), [evaluation](docs/eval.md), and [measured results](docs/results.md). The current grouping rule joins alerts from the same service within a time window. This can merge independent incidents, as seen in the synthetic evaluation. Results are local synthetic measurements, not production reliability claims.
+
+The full target specification is in [the project plan](docs/spec.md).
 
 ## License
 

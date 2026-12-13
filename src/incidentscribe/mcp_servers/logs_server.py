@@ -31,7 +31,11 @@ def _records(service: str, since_minutes: int):
                     continue
             except ValueError:
                 continue
-            yield {"ts": ts.isoformat(), "level": match.group(2), "message": match.group(4)[:2000]}
+            yield {
+                "ts": ts.astimezone(UTC).isoformat(),
+                "level": match.group(2),
+                "message": match.group(4)[:2000],
+            }
 
 
 def search_logs(service: str, query: str, since_minutes: int = 30, limit: int = 200) -> dict:
