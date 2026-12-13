@@ -123,3 +123,11 @@ async def test_malformed_payloads_are_rejected_or_tolerated(client, bad):
     # A bad `alerts` type is a 422; a bad label map is tolerated and emptied,
     # because dropping a whole storm over one odd field is worse than guessing.
     assert (await client.post("/alerts", json=bad)).status_code in (200, 422)
+
+
+async def test_the_dashboard_page_is_served(client):
+    response = await client.get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "IncidentScribe" in response.text

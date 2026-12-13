@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from incidentscribe.api import routes_alerts, routes_incidents
+from incidentscribe.api import routes_alerts, routes_incidents, routes_ui
 from incidentscribe.db.session import dispose_engine
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -29,6 +29,7 @@ app = FastAPI(
 
 app.include_router(routes_alerts.router)
 app.include_router(routes_incidents.router)
+app.include_router(routes_ui.router)
 
 
 @app.get("/healthz", tags=["meta"])
