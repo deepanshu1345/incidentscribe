@@ -18,6 +18,7 @@ def run_migrations_offline() -> None:
     context.configure(
         url=settings.sync_database_url,
         target_metadata=target_metadata,
+        compare_server_default=True,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -32,7 +33,13 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        # compare_server_default catches a default that exists in the models
+        # but not in the database, which autogenerate ignores otherwise.
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            compare_server_default=True,
+        )
         with context.begin_transaction():
             context.run_migrations()
 

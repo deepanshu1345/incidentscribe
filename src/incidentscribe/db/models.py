@@ -47,16 +47,17 @@ class Incident(Base):
     status: Mapped[IncidentStatus] = mapped_column(
         Enum(IncidentStatus, name="incident_status"),
         default=IncidentStatus.open,
+        server_default=IncidentStatus.open.value,
         index=True,
     )
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    alert_count: Mapped[int] = mapped_column(Integer, default=0)
+    alert_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     draft: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     final_report: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewer_note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    redraft_count: Mapped[int] = mapped_column(Integer, default=0)
+    redraft_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     approved_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -78,10 +79,10 @@ class Alert(Base):
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
     service: Mapped[str] = mapped_column(String(100), index=True)
     alertname: Mapped[str] = mapped_column(String(200))
-    severity: Mapped[str] = mapped_column(String(32), default="warning")
+    severity: Mapped[str] = mapped_column(String(32), default="warning", server_default="warning")
     message: Mapped[str] = mapped_column(Text)
     normalised_message: Mapped[str] = mapped_column(Text)
-    labels: Mapped[dict] = mapped_column(JSONB, default=dict)
+    labels: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -103,10 +104,10 @@ class ToolCall(Base):
         ForeignKey("incidents.id", ondelete="CASCADE"), index=True
     )
     tool: Mapped[str] = mapped_column(String(100))
-    args: Mapped[dict] = mapped_column(JSONB, default=dict)
-    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    args: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     status: Mapped[ToolCallStatus] = mapped_column(Enum(ToolCallStatus, name="tool_call_status"))
-    attempt: Mapped[int] = mapped_column(Integer, default=1)
+    attempt: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
