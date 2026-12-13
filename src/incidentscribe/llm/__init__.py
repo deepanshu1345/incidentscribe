@@ -11,6 +11,7 @@ from incidentscribe.llm.base import (
     Message,
 )
 from incidentscribe.llm.chain import FallbackChain
+from incidentscribe.llm.demo import DemoLLM
 from incidentscribe.llm.fake import FakeLLM
 from incidentscribe.llm.providers import AnthropicClient, GeminiClient, OpenAIClient
 from incidentscribe.llm.structured import (
@@ -22,6 +23,7 @@ from incidentscribe.llm.structured import (
 __all__ = [
     "AnthropicClient",
     "Completion",
+    "DemoLLM",
     "FakeLLM",
     "FallbackChain",
     "GeminiClient",
@@ -46,6 +48,11 @@ def build_client() -> LLMClient:
     """
     if settings.llm_provider == "fake":
         return FakeLLM(repeat_last=True)
+
+    if settings.llm_provider == "demo":
+        # No key, but a working pipeline: writes a draft from the real tool
+        # output. Template filling, not a model. See llm/demo.py.
+        return DemoLLM()
 
     available: dict[str, LLMClient] = {}
     if settings.anthropic_api_key:
