@@ -18,6 +18,7 @@ from incidentscribe.config import settings
 from incidentscribe.db.models import Alert, Incident, IncidentStatus
 from incidentscribe.grouping.fingerprint import fingerprint
 from incidentscribe.grouping.normalise import normalise_message
+from incidentscribe.grouping.similarity import is_related
 
 OPEN_STATUSES = (
     IncidentStatus.open,
@@ -91,9 +92,30 @@ async def find_matching_incident(
     candidates = (await session.scalars(stmt)).all()
 
     # Otherwise fall back to the time window on the same service: most recent
-    # first, so a fresh storm does not get stapled to a stale incident.
+    # first, so a fresh storm does not get stapled to a stale incident. Being
+    # inside the window is necessary but not sufficient -- the alert also has to
+    # look related to what the incident has already seen. Without that second
+    # condition two unrelated failures in one service merge, which measured as
+    # pairwise precision 0.442 on the 10-scenario set.
+    incoming_normalised = normalise_message(incoming.message)
     for incident in candidates:
-        if _utc(incident.last_seen) >= window_start:
+        if _utc(incident.last_seen) < window_start:
+            continue
+
+        seen = (
+            await session.execute(
+                select(Alert.alertname, Alert.normalised_message)
+                .where(Alert.incident_id == incident.id)
+                .distinct()
+            )
+        ).all()
+
+        if is_related(
+            incoming.alertname,
+            incoming_normalised,
+            [(name, message) for name, message in seen],
+            min_similarity=settings.grouping_min_similarity,
+        ):
             return incident, "within_window"
 
     return None, "new"

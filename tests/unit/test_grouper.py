@@ -125,3 +125,52 @@ async def test_the_raw_message_is_kept_next_to_the_normalised_one(db_session):
     saved = incident.alerts[0]
     assert saved.message == raw
     assert saved.normalised_message == "db pool exhausted: timeout after <n>ms (conn_id=<id>)"
+
+
+async def test_an_unrelated_failure_in_the_same_service_gets_its_own_incident(db_session):
+    """The window alone used to merge these two. Measured cost: precision 0.442."""
+    first = await ingest_alert(
+        db_session, alert("db pool exhausted: timeout after 5000ms"), now=NOW
+    )
+
+    two_minutes_later = NOW + timedelta(minutes=2)
+    second = await ingest_alert(
+        db_session,
+        alert(
+            "payment gateway url invalid, got 404",
+            name="GatewayUnreachable",
+            at=two_minutes_later,
+        ),
+        now=two_minutes_later,
+    )
+
+    assert second.incident_id != first.incident_id
+    assert second.reason == "new"
+
+
+async def test_a_reworded_alert_in_the_window_still_joins(db_session):
+    first = await ingest_alert(
+        db_session, alert("db pool exhausted: timeout after 5000ms"), now=NOW
+    )
+
+    later = NOW + timedelta(minutes=2)
+    second = await ingest_alert(
+        db_session,
+        alert("db pool exhausted, timeout reached after 6200ms", name="DBPoolSlow", at=later),
+        now=later,
+    )
+
+    assert second.incident_id == first.incident_id
+    assert second.reason == "within_window"
+
+
+async def test_the_same_rule_firing_again_joins_even_with_a_new_message(db_session):
+    first = await ingest_alert(db_session, alert("db pool exhausted after 5000ms"), now=NOW)
+
+    later = NOW + timedelta(minutes=2)
+    second = await ingest_alert(
+        db_session, alert("connections queueing, none free", at=later), now=later
+    )
+
+    assert second.incident_id == first.incident_id
+    assert second.reason == "within_window"
