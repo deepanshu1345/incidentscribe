@@ -32,7 +32,7 @@ def _with_database(url: str, name: str) -> str:
     return urlunsplit(parts._replace(path=f"/{name}"))
 
 
-def test_database_url() -> str:
+def database_url_for_tests() -> str:
     """Never the application database, whatever DATABASE_URL says."""
     if override := os.environ.get("TEST_DATABASE_URL"):
         return override
@@ -62,7 +62,7 @@ async def _ensure_database_exists(url: str) -> None:
 
 @pytest_asyncio.fixture
 async def db_session() -> AsyncIterator[AsyncSession]:
-    url = test_database_url()
+    url = database_url_for_tests()
     try:
         await _ensure_database_exists(url)
     except Exception as exc:  # pragma: no cover - environment dependent
