@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: incident
+          POSTGRES_PASSWORD: incident
+          POSTGRES_DB: incidentscribe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incident"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://incident:incident@localhost:5432/incidentscribe
+      SYNC_DATABASE_URL: postgresql://incident:incident@localhost:5432/incidentscribe
+      LLM_PROVIDER: fake
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - run: uv python install 3.12
+      - run: uv sync
+
+      - name: lint
+        run: uv run ruff check .
+
+      - name: format check
+        run: uv run ruff format --check .
+
+      - name: tests
+        run: uv run pytest -q
