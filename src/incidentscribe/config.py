@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     tool_output_char_limit: int = 2000
 
     grouping_window_minutes: int = 10
+    # How much of the normalised message two alerts must share before the time
+    # window is allowed to put them on the same incident. 0.0 disables the
+    # check and restores the spec's original "same service, same window" rule.
+    grouping_min_similarity: float = 0.5
     debounce_seconds: int = 30
 
     logs_root: Path = Path("sample_data/logs")
