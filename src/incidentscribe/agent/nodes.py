@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from langgraph.types import interrupt
+
 from incidentscribe.agent.grounding import validate_draft
 from incidentscribe.agent.prompts import (
     SYSTEM,
@@ -179,9 +181,38 @@ def make_nodes(deps: AgentDeps) -> dict[str, object]:
         # with no checkable cause in it.
         return {"dropped_causes": report.dropped, "draft": written, "grounded": False}
 
+    async def human_review(state: AgentState) -> AgentState:
+        """Stop and wait for a person. Nothing is filed before this returns.
+
+        `interrupt()` suspends the graph and persists it. The process can die
+        here and the incident resumes at this exact point, which is the whole
+        reason the checkpointer is Postgres and not memory.
+        """
+        written = state.get("draft")
+        decision = interrupt(
+            {
+                "incident_id": state.get("incident_id"),
+                "service": state.get("service"),
+                "draft": written.model_dump() if written else None,
+                "dropped_causes": state.get("dropped_causes") or [],
+                "errors": state.get("errors") or [],
+            }
+        )
+
+        # Whatever the reviewer sent back when the graph was resumed.
+        if isinstance(decision, dict):
+            approved = bool(decision.get("approved"))
+            note = decision.get("note")
+        else:
+            approved = bool(decision)
+            note = None
+
+        return {"approved": approved, "reviewer_note": note}
+
     return {
         "collect_context": collect_context,
         "investigate": investigate,
         "draft": draft,
         "validate": validate,
+        "human_review": human_review,
     }
