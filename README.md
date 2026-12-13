@@ -28,7 +28,14 @@ make demo
 
 The evaluation writes `docs/results.md` and inserts synthetic alerts into the configured database. Use a fresh test database for comparable measurements. The simulator creates synthetic logs and a Git repository under `sample_data/`; it refuses to replace directories it did not generate.
 
-Run tests with `uv run pytest -q`. No LLM API key is required for the current tests.
+The current database test fixture recreates tables, so run it only against a dedicated test database. Create one once and set `DATABASE_URL` for the test process:
+
+```bash
+docker compose exec -T db createdb -U incident incidentscribe_test
+DATABASE_URL=postgresql+asyncpg://incident:incident@localhost:55432/incidentscribe_test uv run pytest -q
+```
+
+The `createdb` command is only needed once. No LLM API key is required for the current tests.
 
 ## Architecture and limitations
 
@@ -42,7 +49,7 @@ flowchart LR
     D --> G[Human review: planned]
 ```
 
-See [architecture](docs/architecture.md), [evaluation](docs/eval.md), and [measured results](docs/results.md). The current grouping rule joins alerts from the same service within a time window. This can merge independent incidents, as seen in the synthetic evaluation. Results are local synthetic measurements, not production reliability claims.
+See [architecture](docs/architecture.md), [evaluation](docs/eval.md), and [measured results](docs/results.md). The grouping rule joins alerts from the same service within a time window, but only when the incoming alert looks related to one the incident has already seen. An earlier version used the window alone and merged independent incidents. Results are local synthetic measurements, not production reliability claims.
 
 The full target specification is in [the project plan](docs/spec.md).
 

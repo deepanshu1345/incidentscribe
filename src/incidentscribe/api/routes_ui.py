@@ -1,8 +1,8 @@
 """The dashboard page.
 
 The template (`templates/index.html`) talks to the JSON routes itself, so this
-route only has to hand the file over. Keeping the mount here
-means the template can be reworked without touching any Python.
+route only has to hand the file over. Keeping the mount here means the template
+can be reworked without touching any Python.
 """
 
 from __future__ import annotations

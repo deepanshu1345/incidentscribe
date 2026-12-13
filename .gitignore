@@ -10,3 +10,10 @@ dist/
 sample_data/logs/
 sample_data/repo/
 .DS_Store
+
+# Local working notes between the two assistants driving this repo. They stay
+# on disk so both tools still read them, and out of the repository because the
+# repository is a record of the project, not of how it was typed.
+AGENTS.md
+CLAUDE.md
+collab/
