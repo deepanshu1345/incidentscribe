@@ -1,0 +1,102 @@
+[
+  {
+    "id": "s01",
+    "service": "payments",
+    "cause_label": "db_pool_size_lowered",
+    "commit_sha": "48f759fe3606595a5d95edfdd15db261d5e65094",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "DBPoolExhausted",
+    "message": "db pool exhausted: timeout after 5000ms"
+  },
+  {
+    "id": "s02",
+    "service": "payments",
+    "cause_label": "payment_gateway_url_invalid",
+    "commit_sha": "9011baecf792f4b6cd6f54c117a9f484d736d259",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "PaymentGatewayErrors",
+    "message": "payment gateway request failed: invalid upstream URL"
+  },
+  {
+    "id": "s03",
+    "service": "payments",
+    "cause_label": "payment_timeout_too_low",
+    "commit_sha": "04375e026b644c34e8b2397c8fe9feb54ae92ba3",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "PaymentTimeout",
+    "message": "payment gateway timeout after 100ms"
+  },
+  {
+    "id": "s04",
+    "service": "payments",
+    "cause_label": "database_connections_leaked",
+    "commit_sha": "f3bef2b6502c76bef7ca3af87e97f8ce4e497a66",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "DatabaseConnections",
+    "message": "database connection leak detected"
+  },
+  {
+    "id": "s05",
+    "service": "search",
+    "cause_label": "search_index_missing",
+    "commit_sha": "bee72ac3d0c12c8927943a81448493b5490ed420",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "SearchIndexMissing",
+    "message": "search index unavailable after deployment"
+  },
+  {
+    "id": "s06",
+    "service": "search",
+    "cause_label": "search_cache_disabled",
+    "commit_sha": "23c21f7b97d8aa65dffaa03c6af51259dc2fd61c",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "SearchLatency",
+    "message": "search latency increased: cache disabled"
+  },
+  {
+    "id": "s07",
+    "service": "search",
+    "cause_label": "search_memory_limit_low",
+    "commit_sha": "5dc0efb8bf05e93224dd6fec13c5478263ce72a4",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "SearchOOM",
+    "message": "search worker out of memory"
+  },
+  {
+    "id": "s08",
+    "service": "notifications",
+    "cause_label": "smtp_hostname_invalid",
+    "commit_sha": "eddc1070ca22ece03cb4207715d50a43cc66bd32",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "MailDeliveryErrors",
+    "message": "mail delivery failed: SMTP host not found"
+  },
+  {
+    "id": "s09",
+    "service": "notifications",
+    "cause_label": "queue_worker_disabled",
+    "commit_sha": "a8263ecac8ec5f62e1773cfa075f7f04fe87a316",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "QueueBacklog",
+    "message": "notification queue backlog exceeded threshold"
+  },
+  {
+    "id": "s10",
+    "service": "notifications",
+    "cause_label": "webhook_timeout_low",
+    "commit_sha": "384b7aafb7241d4bdb8b1a008f8a7047e7334945",
+    "alert_count": 20,
+    "expected_fingerprints": 1,
+    "alertname": "WebhookTimeout",
+    "message": "notification webhook timed out"
+  }
+]
