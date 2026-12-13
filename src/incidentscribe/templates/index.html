@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IncidentScribe</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #182338; background: #f4f6fa; }
+    body { max-width: 1100px; margin: auto; padding: 2rem 1rem; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h1 { margin-bottom: .3rem; } p { line-height: 1.5; }
+    .muted { color: #52617a; } .grid { display: grid; grid-template-columns: minmax(230px, 1fr) 2fr; gap: 1rem; }
+    section { background: white; border: 1px solid #dce2eb; border-radius: .7rem; padding: 1.2rem; }
+    button { border: 0; border-radius: .4rem; padding: .6rem .9rem; background: #244dc5; color: white; cursor: pointer; }
+    button.secondary { background: #e8edf6; color: #182338; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    #incident-list button { display: block; width: 100%; margin-bottom: .5rem; text-align: left; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 5rem; padding: .6rem; margin: .5rem 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f6fa; padding: 1rem; border-radius: .4rem; }
+    .actions { display: flex; gap: .5rem; flex-wrap: wrap; } .error { color: #a32b2b; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header><div><h1>IncidentScribe</h1><p class="muted">Review incident evidence and drafts before they are finalized.</p></div><button id="refresh" class="secondary">Refresh</button></header>
+  <p id="message" role="status" aria-live="polite"></p>
+  <main class="grid">
+    <section><h2>Incidents</h2><div id="incident-list">Loading…</div></section>
+    <section><h2>Incident details</h2><div id="details" class="muted">Select an incident to review.</div><div id="review" hidden><label for="note">Rejection note</label><textarea id="note" placeholder="Explain what needs to change"></textarea><div class="actions"><button id="approve">Approve draft</button><button id="reject" class="secondary">Reject with note</button></div></div></section>
+  </main>
+  <script>
+    let selected = null;
+    const message = document.getElementById('message');
+    const list = document.getElementById('incident-list');
+    const details = document.getElementById('details');
+    const review = document.getElementById('review');
+    async function request(url, options) {
+      const response = await fetch(url, options);
+      if (!response.ok) throw new Error(`Request failed (${response.status}).`);
+      return response.json();
+    }
+    function showError(error) { message.className = 'error'; message.textContent = error.message; }
+    async function load() {
+      try {
+        const data = await request('/incidents');
+        const incidents = Array.isArray(data) ? data : data.incidents;
+        if (!Array.isArray(incidents)) throw new Error('Unexpected incident list response.');
+        list.replaceChildren(); message.textContent = '';
+        if (!incidents.length) list.textContent = 'No incidents yet.';
+        for (const incident of incidents) {
+          const button = document.createElement('button');
+          button.className = 'secondary';
+          button.textContent = `#${incident.id} · ${incident.service} · ${incident.status}`;
+          button.addEventListener('click', () => selectIncident(incident.id));
+          list.append(button);
+        }
+        if (selected !== null) await selectIncident(selected);
+      } catch (error) { showError(error); }
+    }
+    async function selectIncident(id) {
+      try {
+        const incident = await request(`/incidents/${encodeURIComponent(id)}`);
+        selected = id;
+        details.replaceChildren();
+        const heading = document.createElement('h3');
+        heading.textContent = `#${incident.id} · ${incident.service} · ${incident.status}`;
+        const draft = document.createElement('pre');
+        draft.textContent = incident.draft ? JSON.stringify(incident.draft, null, 2) : 'A draft is not available yet.';
+        details.append(heading, draft);
+        review.hidden = incident.status !== 'awaiting_approval';
+      } catch (error) { showError(error); }
+    }
+    async function decide(action) {
+      const note = document.getElementById('note').value.trim();
+      if (action === 'reject' && !note) { showError(new Error('Enter a rejection note first.')); return; }
+      try {
+        await request(`/incidents/${encodeURIComponent(selected)}/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(action === 'reject' ? {note} : {})});
+        document.getElementById('note').value = '';
+        await load(); message.className = ''; message.textContent = action === 'approve' ? 'Draft approved.' : 'Draft returned for revision.';
+      } catch (error) { showError(error); }
+    }
+    document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('approve').addEventListener('click', () => decide('approve'));
+    document.getElementById('reject').addEventListener('click', () => decide('reject'));
+    load();
+  </script>
+</body>
+</html>
