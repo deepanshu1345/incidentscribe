@@ -1,57 +1,38 @@
 # IncidentScribe
 
-IncidentScribe is a work-in-progress on-call assistant. Its alert API groups Alertmanager-style alerts into incidents; the planned agent will gather logs and recent changes, draft a report, and ask a human to review it before finalization.
+IncidentScribe is a small on-call assistant that groups alert storms, gathers synthetic service logs and Git changes through MCP servers, and prepares an incident draft for human review. Approval is required before a final report is saved.
 
-## Current status
+## Run locally
 
-The PostgreSQL-backed alert API, simulator, logs and Git MCP servers, and grouping evaluation are implemented. The agent, review endpoints and dashboard integration are still being built. Do not treat this repository as a complete incident-management system.
+Requirements: Python 3.12, `uv`, Git and Docker with Compose.
 
-## Run the current implementation
-
-Requirements: Python 3.12, `uv`, Git, and Docker with Compose.
-
-```bash
+```sh
 uv sync --all-extras
 docker compose up -d db
 uv run alembic upgrade head
 uv run python scripts/simulate.py
-uv run uvicorn incidentscribe.api.main:app --reload
+LLM_PROVIDER=demo uv run uvicorn incidentscribe.api.main:app --port 8000
 ```
 
-Open `http://127.0.0.1:8000/` for the dashboard or `http://127.0.0.1:8000/docs` for the API. PostgreSQL is exposed locally on port `55432`. In a second terminal, post the generated alert batches and measure grouping:
+Open http://127.0.0.1:8000/. In a second terminal, run `make demo` to send the first synthetic alert batch and prepare an incident for review. Select the incident on the page to inspect, approve, or reject the draft. You can also use http://127.0.0.1:8000/docs for the API.
 
-```bash
-uv run python scripts/eval.py
-# Alternatively, generate the fixtures and evaluate them together:
-make demo
+The simulator rebuilds its own marked synthetic logs and Git repository and refuses to replace unmarked directories. It also rewrites `sample_data/alerts.json` and `sample_data/scenarios.json`; save changes to those files before regenerating. PostgreSQL is exposed locally on port 55432. The demo and evaluation write incidents to the configured database.
+
+## What the demo proves
+
+The `demo` answer backend fills a template from tool outputs; it is **not an LLM**. It exercises the tool and approval workflow without a paid API key. With a real provider configured, outputs are subject to the same evidence validation, but citation matching alone cannot prove a causal claim is correct. The dashboard has no authentication and is intended for local demonstration only.
+
+A synthetic run verified draft creation, human approval after an application restart, and rejection followed by a revised draft. See [results](docs/results.md) and [evaluation](docs/eval.md) for the measured grouping behavior and its limits. The 10 scenarios and their logs are fictional; they do not demonstrate production reliability or real-world root-cause accuracy.
+
+## Checks
+
+```sh
+uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
 ```
 
-The evaluation writes `docs/results.md` and inserts synthetic alerts into the configured database. Use a fresh test database for comparable measurements. The simulator creates synthetic logs and a Git repository under `sample_data/`; it refuses to replace directories it did not generate.
-
-The current database test fixture recreates tables, so run it only against a dedicated test database. Create one once and set `DATABASE_URL` for the test process:
-
-```bash
-docker compose exec -T db createdb -U incident incidentscribe_test
-DATABASE_URL=postgresql+asyncpg://incident:incident@localhost:55432/incidentscribe_test uv run pytest -q
-```
-
-The `createdb` command is only needed once. No LLM API key is required for the current tests.
-
-## Architecture and limitations
-
-```mermaid
-flowchart LR
-    A[Alertmanager / simulator] --> B[FastAPI]
-    B --> C[(PostgreSQL)]
-    B --> D[Agent workflow: planned]
-    D --> E[Logs MCP server]
-    D --> F[Git MCP server]
-    D --> G[Human review: planned]
-```
-
-See [architecture](docs/architecture.md), [evaluation](docs/eval.md), and [measured results](docs/results.md). The grouping rule joins alerts from the same service within a time window, but only when the incoming alert looks related to one the incident has already seen. An earlier version used the window alone and merged independent incidents. Results are local synthetic measurements, not production reliability claims.
-
-The full target specification is in [the project plan](docs/spec.md).
+Tests use a separate disposable database. For the design and planned extensions, see [architecture](docs/architecture.md) and [the specification](docs/spec.md).
 
 ## License
 

@@ -25,5 +25,4 @@ fmt:
 	uv run ruff format . && uv run ruff check --fix .
 
 demo:
-	uv run python scripts/simulate.py --seed-all
-	uv run python scripts/eval.py
+	uv run python scripts/demo.py

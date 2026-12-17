@@ -1,6 +1,6 @@
 # IncidentScribe architecture
 
-This is the target architecture. The simulator and evidence tools exist; the rest is under development. See the board for current status.
+This describes the local demonstration. The deterministic demo answerer is not a language model, and the dashboard is intended for local use.
 
 ```mermaid
 flowchart LR

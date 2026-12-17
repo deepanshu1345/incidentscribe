@@ -67,6 +67,12 @@ def evaluate(payloads: list[dict], base_url: str) -> tuple[dict, list[float]]:
     return pairwise_scores(assignments), latencies
 
 
+def preserve_comparison(previous: str) -> str:
+    """Keep the labeled historical comparison when refreshing current measurements."""
+    marker = "\n## Grouping comparison\n"
+    return marker + previous.split(marker, 1)[1] if marker in previous else ""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
@@ -100,6 +106,8 @@ def main() -> None:
         "grounding, or draft latency.\n"
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.output.exists():
+        text += preserve_comparison(args.output.read_text(encoding="utf-8"))
     args.output.write_text(text, encoding="utf-8")
     print(text)
 

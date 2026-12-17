@@ -26,7 +26,7 @@
   <p id="message" role="status" aria-live="polite"></p>
   <main class="grid">
     <section><h2>Incidents</h2><div id="incident-list">Loading…</div></section>
-    <section><h2>Incident details</h2><div id="details" class="muted">Select an incident to review.</div><div id="review" hidden><label for="note">Rejection note</label><textarea id="note" placeholder="Explain what needs to change"></textarea><div class="actions"><button id="approve">Approve draft</button><button id="reject" class="secondary">Reject with note</button></div></div></section>
+    <section><h2>Incident details</h2><div id="details" class="muted">Select an incident to review.</div><button id="draft" hidden>Create incident draft</button><div id="review" hidden><label for="note">Rejection note</label><textarea id="note" placeholder="Explain what needs to change"></textarea><div class="actions"><button id="approve">Approve draft</button><button id="reject" class="secondary">Reject with note</button></div></div></section>
   </main>
   <script>
     let selected = null;
@@ -36,8 +36,9 @@
     const review = document.getElementById('review');
     async function request(url, options) {
       const response = await fetch(url, options);
-      if (!response.ok) throw new Error(`Request failed (${response.status}).`);
-      return response.json();
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || `Request failed (${response.status}).`);
+      return data;
     }
     function showError(error) { message.className = 'error'; message.textContent = error.message; }
     async function load() {
@@ -68,18 +69,32 @@
         draft.textContent = incident.draft ? JSON.stringify(incident.draft, null, 2) : 'A draft is not available yet.';
         details.append(heading, draft);
         review.hidden = incident.status !== 'awaiting_approval';
+        document.getElementById('draft').hidden = incident.status !== 'open';
       } catch (error) { showError(error); }
+    }
+    async function createDraft() {
+      const button = document.getElementById('draft');
+      button.disabled = true; message.className = ''; message.textContent = 'Collecting evidence and preparing a draft…';
+      try {
+        const result = await request(`/incidents/${encodeURIComponent(selected)}/draft`, {method: 'POST'});
+        await load();
+        message.className = result.errors.length ? 'error' : '';
+        message.textContent = result.errors.length ? result.errors.join(' · ') : 'Draft ready for review.';
+      } catch (error) { showError(error); }
+      finally { button.disabled = false; }
     }
     async function decide(action) {
       const note = document.getElementById('note').value.trim();
       if (action === 'reject' && !note) { showError(new Error('Enter a rejection note first.')); return; }
       try {
-        await request(`/incidents/${encodeURIComponent(selected)}/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(action === 'reject' ? {note} : {})});
+        const result = await request(`/incidents/${encodeURIComponent(selected)}/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(action === 'reject' ? {note} : {})});
         document.getElementById('note').value = '';
-        await load(); message.className = ''; message.textContent = action === 'approve' ? 'Draft approved.' : 'Draft returned for revision.';
+        await load(); message.className = result.errors.length ? 'error' : '';
+        message.textContent = result.errors.length ? result.errors.join(' · ') : (action === 'approve' ? 'Draft approved.' : 'Draft returned for revision.');
       } catch (error) { showError(error); }
     }
     document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('draft').addEventListener('click', createDraft);
     document.getElementById('approve').addEventListener('click', () => decide('approve'));
     document.getElementById('reject').addEventListener('click', () => decide('reject'));
     load();

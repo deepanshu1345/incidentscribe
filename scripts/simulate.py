@@ -68,6 +68,20 @@ SCENARIOS = [
     ("notifications", "webhook_timeout_low", "WebhookTimeout", "notification webhook timed out"),
 ]
 
+# Explicit synthetic changes make diffs useful evidence rather than empty labels.
+CHANGES = {
+    "db_pool_size_lowered": "db_pool_size=2",
+    "payment_gateway_url_invalid": "gateway_url=https://invalid.example.invalid",
+    "payment_timeout_too_low": "payment_timeout_ms=100",
+    "database_connections_leaked": "release_connections=false",
+    "search_index_missing": "index_name=missing_index",
+    "search_cache_disabled": "cache_enabled=false",
+    "search_memory_limit_low": "worker_memory_mb=32",
+    "smtp_hostname_invalid": "smtp_host=missing.example.invalid",
+    "queue_worker_disabled": "queue_worker_enabled=false",
+    "webhook_timeout_low": "webhook_timeout_ms=100",
+}
+
 
 def run_git(repo: Path, *args: str) -> str:
     result = subprocess.run(
@@ -104,7 +118,7 @@ def generate(output: Path) -> list[dict]:
         path = repo / service / "config.txt"
         path.parent.mkdir(exist_ok=True)
         with path.open("a", encoding="utf-8") as config:
-            config.write(f"# synthetic scenario s{index:02d}\n{cause}=true\n")
+            config.write(f"# synthetic scenario s{index:02d}: {cause}\n{CHANGES[cause]}\n")
         run_git(repo, "add", str(path.relative_to(repo)))
         run_git(repo, "commit", "-q", "-m", f"Simulate {cause}")
         sha = run_git(repo, "rev-parse", "HEAD")
