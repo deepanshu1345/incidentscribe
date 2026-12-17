@@ -16,4 +16,4 @@ flowchart LR
     review -->|reject with note| agent
 ```
 
-Grouping is deterministic; investigation is planned as a bounded agent workflow. The logs and git tools use synthetic evidence in the local demo. Human approval is intended to precede finalization. Database persistence, MCP transport integration, review, and checkpoint recovery still need end-to-end verification.
+Grouping is deterministic and investigation has a bounded tool-call budget. The local demo uses synthetic logs and Git data. The review workflow requires approval before a final report is saved; a synthetic local run verified that a paused review can resume after restarting the application. These checks do not establish production reliability or root-cause accuracy.
